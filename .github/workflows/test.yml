@@ -28,4 +28,4 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
-      - run: JAVA_HOME=$JAVA_HOME_21_X64 PATH=$JAVA_HOME_21_X64/bin:$PATH npx -y firebase-tools@16.0.1 emulators:exec --only firestore --project demo-rally "node --test test/rules.test.mjs"
+      - run: JAVA_HOME=$JAVA_HOME_25_X64 PATH=$JAVA_HOME_25_X64/bin:$PATH npx -y firebase-tools@16.0.1 emulators:exec --only firestore --project demo-rally "node --test test/rules.test.mjs"
