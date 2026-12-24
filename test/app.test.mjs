@@ -48,6 +48,38 @@ test('the offline copy holds every file of the app', async () => {
   for (const f of list) assert.doesNotThrow(() => f === './' || readFileSync(new URL(f, root)), f);
 });
 
+// the browser only notices a wrong address when somebody gets to that screen
+test('every address inside the code leads to a file', () => {
+  const root = new URL('..', import.meta.url);
+  let looked = 0;
+  for (const f of [...readdirSync(root).filter((f) => f.endsWith('.js')), ...readdirSync(new URL('screens', root)).map((f) => 'screens/' + f)]) {
+    for (const [, to] of readFileSync(new URL(f, root), 'utf8').matchAll(/(?:from|import)\s*\(?\s*['"](\.[^'"?]*)/g)) {
+      looked++;
+      assert.doesNotThrow(() => readFileSync(new URL(to, new URL(f, root))), `${f} asks for ${to}`);
+    }
+  }
+  assert.ok(looked > 40, `looked at ${looked}`);
+});
+
+test('the Positions board opens, turns through all six rotations and plays a rally', async () => {
+  const page = await world.phone('?demo', kia);
+  await page.click('#tabbar [data-tab=positions]');
+  const board = page.locator('#pos-root');
+  await board.locator('svg.court').waitFor();
+  assert.match(await board.textContent(), /6-2 Rotations/);
+  const spots = () => page.evaluate(() => [...document.querySelectorAll('#pos-root .p')].filter((g) => g.style.opacity !== '0').map((g) => g.dataset.p + g.style.transform).join());
+  const seenSpots = new Set();
+  for (let r = 1; r <= 6; r++) { await page.click(`#pos-root [aria-label="Rotation ${r}"]`); seenSpots.add(await spots()); }
+  assert.equal(seenSpots.size, 6, 'every rotation stands differently');
+  await page.click('text=Play the rally');
+  await page.waitForSelector('#pos-root >> text=Pause');
+  await page.click('#pos-root >> text=Pause');
+  await page.click('#tabbar [data-tab=home]');
+  assert.equal(await seen(page, '#home'), true);
+  assert.deepEqual(page.problems, []);
+  await page.context().close();
+});
+
 describe('signing in to Google', () => {
   test('with the pop-up', async () => {
     const page = await world.phone('', kia);

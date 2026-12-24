@@ -1,14 +1,14 @@
 // Making the highlights: collects everyone's footage, chooses the rallies and edits the film.
 
-import { ResumableWriter, sleep } from '../drive.js?v=17';
-import { pickMime } from '../recorder.js?v=17';
-import { buildMultiPlan, alignRecordings, planSeconds } from '../highlights.js?v=17';
-import { renderReel, makePlayers } from '../renderer.js?v=17';
-import * as R from '../rooms.js?v=17';
-import { S, $, settings, myName, show, toast, fmtTime, keepAwake, stamp, parseFolder, confirmSheet } from '../ui.js?v=17';
-import { cleanLineup, introScenes, roomLineup } from '../lineups.js?v=17';
-import { goHome, readLineup } from './home.js?v=17';
-import { renderRoom } from './room.js?v=17';
+import { ResumableWriter, sleep } from '../drive.js?v=18';
+import { pickMime } from '../recorder.js?v=18';
+import { buildMultiPlan, alignRecordings, planSeconds } from '../highlights.js?v=18';
+import { renderReel, makePlayers } from '../renderer.js?v=18';
+import * as R from '../rooms.js?v=18';
+import { S, $, settings, myName, show, toast, fmtTime, keepAwake, stamp, parseFolder, confirmSheet } from '../ui.js?v=18';
+import { cleanLineup, introScenes, roomLineup } from '../lineups.js?v=18';
+import { goHome, readLineup } from './home.js?v=18';
+import { renderRoom } from './room.js?v=18';
 
 // ---------- loading recordings for the editor ----------
 async function listFolderAny(folderId) {

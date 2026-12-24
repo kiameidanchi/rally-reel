@@ -1,11 +1,11 @@
 // Your games, the settings sheet and signing in to Google Drive.
 
-import { FOLDER_MIME } from '../drive.js?v=17';
-import { isOld } from '../rooms.js?v=17';
-import { S, $, DEMO, settings, saveSettings, myName, show, toast, fmtTime, el, parseFolder, prettyDate, sheet, confirmSheet } from '../ui.js?v=17';
-import { cleanLineup, lastLineup, lineupSheet } from '../lineups.js?v=17';
-import { enterRoom } from './room.js?v=17';
-import { makeHighlights } from './editor.js?v=17';
+import { FOLDER_MIME } from '../drive.js?v=18';
+import { isOld } from '../rooms.js?v=18';
+import { S, $, DEMO, settings, saveSettings, myName, show, toast, fmtTime, el, parseFolder, prettyDate, sheet, confirmSheet } from '../ui.js?v=18';
+import { cleanLineup, lastLineup, lineupSheet } from '../lineups.js?v=18';
+import { enterRoom } from './room.js?v=18';
+import { makeHighlights } from './editor.js?v=18';
 
 // Run fn only when signed in to Google. If not, ask (inside the same tap).
 export function needDrive(fn) {
@@ -189,7 +189,7 @@ document.querySelectorAll('#tabbar button').forEach((b) => b.addEventListener('c
   if (b.dataset.tab === 'home') { goHome(); return; }
   show('positions');
   try {
-    if (!positionsMod) positionsMod = await import('./positions.js?v=17');
+    if (!positionsMod) positionsMod = await import('../positions.js?v=18');
     positionsMod.mount($('#pos-root'));
   } catch (e) { $('#pos-root').textContent = 'Could not load: ' + e.message; }
 }));
