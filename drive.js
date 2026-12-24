@@ -40,10 +40,15 @@ export class GoogleDrive {
 
   redirectUri() { return new URL('./', location.href).href; }
 
-  signInRedirect(state = '') {
+  // room: the room to open again after signing in.
+  signInRedirect(room = '') {
+    // A one-time number that only this phone knows. Google sends it back, so a sign-in
+    // that arrives in somebody else's link can be told apart from one we asked for.
+    const once = Array.from(crypto.getRandomValues(new Uint8Array(16)), (x) => x.toString(16).padStart(2, '0')).join('');
+    localStorage.setItem('rr_signin', JSON.stringify({ once, at: Date.now() }));
     const q = new URLSearchParams({
       client_id: this.clientId, redirect_uri: this.redirectUri(), response_type: 'token',
-      scope: 'https://www.googleapis.com/auth/drive.file', include_granted_scopes: 'true', state: state || '',
+      scope: 'https://www.googleapis.com/auth/drive.file', include_granted_scopes: 'true', state: `${once}.${room || ''}`,
     });
     location.href = 'https://accounts.google.com/o/oauth2/v2/auth?' + q;
   }
@@ -52,12 +57,13 @@ export class GoogleDrive {
   _readRedirect() {
     if (!location.hash.includes('access_token=')) return;
     const h = new URLSearchParams(location.hash.slice(1));
-    const tok = h.get('access_token');
-    if (tok) {
-      this._onToken({ access_token: tok, expires_in: h.get('expires_in') });
-      this.returnState = h.get('state') || '';
-    }
     history.replaceState(null, '', location.pathname + location.search);
+    let asked = null;
+    try { asked = JSON.parse(localStorage.getItem('rr_signin') || 'null'); localStorage.removeItem('rr_signin'); } catch { /* ignore */ }
+    const [once, room = ''] = (h.get('state') || '').split('.');
+    if (!asked || !once || once !== asked.once || Date.now() - asked.at > 30 * 60000) return; // not a sign-in this phone started
+    this._onToken({ access_token: h.get('access_token'), expires_in: h.get('expires_in') });
+    this.returnState = room;
   }
 
   async init() {

@@ -543,7 +543,7 @@ function renderRoom() {
     const row = el('div', 'reel-row');
     const t = el('div'); t.append(el('b', '', `Highlights by ${x.who || '?'}`), el('span', '', `${x.angles || 1} angle${x.angles > 1 ? 's' : ''} · ${x.clips || 0} rallies · ${fmtTime(x.seconds)}`));
     row.append(t);
-    if (x.link) { const a = el('a', 'btn primary', 'Watch'); a.href = x.link; a.target = '_blank'; a.rel = 'noopener'; row.append(a); }
+    if (/^https:\/\/drive\.google\.com\//.test(x.link)) { const a = el('a', 'btn primary', 'Watch'); a.href = x.link; a.target = '_blank'; a.rel = 'noopener'; row.append(a); }
     return row;
   }) : [el('p', 'muted small', 'Highlights anyone makes show up here for everyone.')]));
   if (recorder && recorder.recording) { updateRoomPill(); checkStopAll(); }
