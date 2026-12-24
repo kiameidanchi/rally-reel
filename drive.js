@@ -5,7 +5,7 @@ export const FOLDER_MIME = 'application/vnd.google-apps.folder';
 const ROOT_NAME = 'Volleyball Highlights';
 const API = 'https://www.googleapis.com/drive/v3';
 const UP = 'https://www.googleapis.com/upload/drive/v3/files';
-const FILE_FIELDS = 'id,name,mimeType,size,createdTime,webViewLink';
+const FILE_FIELDS = 'id,name,mimeType,size,createdTime,webViewLink,shared';
 
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -206,6 +206,12 @@ export class GoogleDrive {
     });
   }
 
+  // Takes the link away again. The owner still sees everything in their own Drive.
+  async makePrivate(id) {
+    const r = await this._fetch(`${API}/files/${id}/permissions/anyoneWithLink`, { method: 'DELETE' });
+    if (!r.ok && r.status !== 404) throw new Error(`Drive error ${r.status}`);
+  }
+
   // URL that streams a link-shared file (works in <video>/<img>, supports seeking)
   publicUrl(id) {
     const key = window.RR_CONFIG && window.RR_CONFIG.driveApiKey;
@@ -328,6 +334,7 @@ export class MockDrive {
   async uploadJson(name, parent, obj) { return this._mk(name, parent, 'application/json', new Blob([JSON.stringify(obj)])); }
   async trash(id) { const f = this.files.get(id); if (f) f.trashed = true; }
   async makePublic() {}
+  async makePrivate() {}
   publicUrl(id) { const f = this.files.get(id); if (!f) return ''; if (!f.url) f.url = URL.createObjectURL(f.blob); return f.url; }
   async fetchBlob(id) { return this.download(id); }
   async fetchJson(id) { return this.downloadJson(id); }

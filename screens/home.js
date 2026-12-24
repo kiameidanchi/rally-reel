@@ -1,6 +1,7 @@
 // Your games, the settings sheet and signing in to Google Drive.
 
 import { FOLDER_MIME } from '../drive.js?v=15';
+import { isOld } from '../rooms.js?v=15';
 import { S, $, DEMO, settings, saveSettings, myName, show, toast, fmtTime, el, parseFolder, prettyDate, sheet, confirmSheet } from '../ui.js?v=15';
 import { cleanLineup, lastLineup, lineupSheet } from '../lineups.js?v=15';
 import { enterRoom } from './room.js?v=15';
@@ -48,9 +49,19 @@ async function renderHome() {
       return;
     }
     list.replaceChildren(...folders.map(gameCard));
+    closeOldFootage(folders).catch(() => { /* next time */ });
   } catch (e) {
     if (e.auth) { $('#connect-card').hidden = false; list.replaceChildren(); return; }
     list.replaceChildren(el('p', 'muted', 'Could not load games: ' + e.message));
+  }
+}
+
+// Footage filmed for a room is shared by link so the others can use it. Once the room has closed, so does the link.
+// Finished highlights keep theirs, because people send that link to friends.
+async function closeOldFootage(folders) {
+  for (const f of folders) {
+    const { code, label } = parseFolder(f.name);
+    if (f.shared && code && !label.endsWith('highlights') && isOld(Date.parse(f.createdTime))) await S.drive.makePrivate(f.id);
   }
 }
 

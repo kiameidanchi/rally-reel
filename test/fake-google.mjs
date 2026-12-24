@@ -25,7 +25,7 @@ const call = (body) => fetch('https://rooms.test/write', { method: 'POST', body:
 const load = async () => { all = await (await fetch('https://rooms.test/all')).json(); };
 new EventSource('https://rooms.test/changes').onmessage = async () => { await load(); watching.forEach((f) => f()); };
 const alive = (v) => (v && typeof v === 'object' ? (v.__time ? { toMillis: () => v.__time } : Array.isArray(v) ? v.map(alive) : Object.fromEntries(Object.entries(v).map(([k, x]) => [k, alive(x)]))) : v);
-const shot = (path) => ({ id: path.split('/').pop(), exists: () => path in all, data: () => alive(all[path]) });
+const shot = (path) => ({ id: path.split('/').pop(), ref: { path }, exists: () => path in all, data: () => alive(all[path]) });
 const under = (path) => Object.keys(all).filter((k) => k.startsWith(path + '/') && !k.slice(path.length + 1).includes('/'));
 export const getFirestore = () => ({});
 export const serverTimestamp = () => ({ __time: 'now' });
@@ -34,6 +34,9 @@ export const doc = (at, ...p) => ({ path: at.many ? at.path + '/' + Math.random(
 export const setDoc = (ref, data, o) => call({ path: ref.path, data, merge: !!(o && o.merge) });
 export const updateDoc = (ref, data) => call({ path: ref.path, data, merge: true });
 export const deleteDoc = (ref) => call({ path: ref.path, gone: true });
+export const where = (field, is, value) => (data) => data[field] === value;
+export const query = (ref, ...asks) => ({ ...ref, asks });
+export const getDocs = async (ref) => { await load(); return { docs: under(ref.path).filter((p) => (ref.asks || []).every((f) => f(all[p]))).map(shot) }; };
 export const getDoc = async (ref) => { await load(); return shot(ref.path); };
 export const onSnapshot = (ref, f) => { const tell = () => f(ref.many ? { docs: under(ref.path).map(shot) } : shot(ref.path)); watching.add(tell); load().then(tell); return () => watching.delete(tell); };`;
 
@@ -43,7 +46,7 @@ export async function startInternet() {
   const net = { files: new Map(), rooms: {}, signIns: [], n: 0 };
   const uploads = new Map(), listeners = new Set();
   const add = (f) => { const id = 'file' + ++net.n; net.files.set(id, { id, createdTime: new Date(1.7e12 + net.n * 1000).toISOString(), webViewLink: `https://drive.google.com/file/d/${id}/view`, parents: [], ...f }); return id; };
-  const show = (f) => ({ id: f.id, name: f.name, mimeType: f.mimeType, size: f.body ? String(f.body.length) : undefined, createdTime: f.createdTime, webViewLink: f.webViewLink });
+  const show = (f) => ({ id: f.id, name: f.name, mimeType: f.mimeType, size: f.body ? String(f.body.length) : undefined, createdTime: f.createdTime, webViewLink: f.webViewLink, shared: !!f.shared });
 
   const server = https.createServer({ key: readFileSync(join(dir, 'k')), cert: readFileSync(join(dir, 'c')) }, async (req, res) => {
     const url = new URL(req.url, 'https://' + req.headers.host), host = url.hostname, path = url.pathname;
@@ -88,6 +91,7 @@ export async function startInternet() {
       if (req.method === 'GET') return file && (ours || net.files.get(file.parents[0])?.shared) ? send(200, file.body, file.mimeType) : send(404, {});
       if (!ours) return send(401, {});
       if (path === '/drive/v3/files') return send(200, { id: add(JSON.parse(body)) });
+      if (path.endsWith('/permissions/anyoneWithLink') && req.method === 'DELETE') { file.shared = false; return send(204, ''); }
       if (path.endsWith('/permissions')) { file.shared = true; return send(200, { id: 'anyoneWithLink' }); }
       if (req.method === 'PATCH') { Object.assign(file, JSON.parse(body)); return send(200, { id }); }
       if (url.searchParams.get('uploadType') === 'resumable') {

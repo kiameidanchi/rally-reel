@@ -4,6 +4,9 @@
 
 const FB = 'https://www.gstatic.com/firebasejs/11.0.1/';
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+// Rooms close this many days after they were made (the same number is in firestore.rules).
+export const ROOM_DAYS = 30;
+export const isOld = (ms) => ms < Date.now() - ROOM_DAYS * 86400000;
 
 let fs, db, auth, uid, offset = 0, ready = null;
 
@@ -32,6 +35,7 @@ export function initRooms() {
     })) || (await A.signInAnonymously(auth)).user;
     uid = user.uid;
     await syncClock();
+    closeOldRooms().catch(() => { /* next time */ });
     return true;
   })();
   ready.catch(() => { ready = null; });
@@ -47,8 +51,23 @@ async function syncClock() {
     const t1 = Date.now();
     const snap = await fs.getDoc(ref);
     const server = snap.data().t.toMillis();
+    fs.deleteDoc(ref).catch(() => {}); // only needed for this one measurement
     offset = server - (t0 + t1) / 2;
   } catch { offset = 0; }
+}
+
+// Rooms I made that have closed: remove everything in them, then the room itself.
+async function closeOldRooms() {
+  const mine = await fs.getDocs(fs.query(fs.collection(db, 'rooms'), fs.where('hostUid', '==', uid)));
+  for (const room of mine.docs) {
+    const made = room.data().created;
+    if (!made || !isOld(made.toMillis())) continue;
+    for (const col of ['members', 'recordings', 'reels']) {
+      const all = await fs.getDocs(fs.collection(db, 'rooms', room.id, col));
+      for (const d of all.docs) await fs.deleteDoc(d.ref);
+    }
+    await fs.deleteDoc(room.ref);
+  }
 }
 
 export const now = () => Date.now() + offset;
@@ -82,7 +101,9 @@ export async function createRoom(name, who) {
 
 export async function getRoom(code) {
   await initRooms();
-  const snap = await fs.getDoc(fs.doc(db, 'rooms', code));
+  const snap = await fs.getDoc(fs.doc(db, 'rooms', code)).catch((e) => {
+    throw e.code === 'permission-denied' ? new Error(`Room ${code} has closed. Rooms close after ${ROOM_DAYS} days.`) : e;
+  });
   return snap.exists() ? { code, ...snap.data() } : null;
 }
 

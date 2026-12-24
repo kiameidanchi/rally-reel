@@ -194,6 +194,38 @@ describe('filming', () => {
   });
 });
 
+describe('after 30 days', () => {
+  const days = (n) => Date.now() - n * 86400000;
+  const signedIn = { ...kia.storage, rr_tok: JSON.stringify({ token: 'popup-token', expires: Date.now() + 3e6 }) };
+
+  test('a room is deleted by the phone that made it, and nobody else’s is touched', async () => {
+    const page = await world.phone('', { storage: signedIn });
+    await page.evaluate(() => { sessionStorage.uid = 'kia'; });
+    const room = (hostUid, age) => ({ name: 'Game', hostUid, created: { __time: days(age) } });
+    Object.assign(world.net.rooms, { 'rooms/OLDONE': room('kia', 31), 'rooms/OLDONE/members/x_1': { who: 'Sara' }, 'rooms/OLDONE/recordings/r1': { who: 'Sara', folderId: 'f' }, 'rooms/OLDONE/reels/v1': { link: '' },
+      'rooms/NEWONE': room('kia', 29), 'rooms/NEWONE/members/x_1': { who: 'Sara' }, 'rooms/THEIRS': room('sara', 31) });
+    await page.click('#t-join'); await page.fill('#sheet input', 'NEWONE'); await page.click('.sheet >> text=Join >> nth=-1');
+    await page.waitForSelector('#room-members >> text=Kia');
+    await page.waitForFunction(async () => !Object.keys(await (await fetch('https://rooms.test/all')).json()).some((k) => k.includes('OLDONE')));
+    assert.deepEqual(Object.keys(world.net.rooms).filter((k) => !k.includes('kia_')).sort(), ['rooms/NEWONE', 'rooms/NEWONE/members/x_1', 'rooms/THEIRS']);
+    await page.context().close();
+  });
+
+  test('raw footage from a room is no longer shared, highlights and your own games still are', async () => {
+    const page = await world.phone('', { storage: signedIn });
+    await page.waitForSelector('text=No games yet');
+    const root = named(/^Volleyball Highlights$/)[0].id;
+    const game = (id, name, age) => world.net.files.set(id, { id, name, mimeType: world.FOLDER, parents: [root], shared: true, createdTime: new Date(days(age)).toISOString() });
+    game('raw', '2026-11-20 18.30 · Saturday [ABC234]', 31); game('fresh', '2026-11-28 18.30 · Saturday [ABC234]', 29);
+    game('film', '2026-11-20 19.30 · Saturday highlights [ABC234]', 31); game('solo', '2026-11-20 20.30', 31);
+    await page.click('#refresh');
+    await page.waitForSelector('.game >> nth=3');
+    await page.waitForTimeout(500);
+    assert.deepEqual(['raw', 'fresh', 'film', 'solo'].map((id) => world.net.files.get(id).shared), [false, true, true, true]);
+    await page.context().close();
+  });
+});
+
 test('the demo films and edits without touching Google', async () => {
   const page = await world.phone('?demo');
   await page.click('#rec-solo'); await page.click('text=Skip');

@@ -1,27 +1,42 @@
 rules_version = '2';
+// Rooms close 30 days after they were made. From then on only the phone that made the room
+// can see it, and that phone deletes it (closeOldRooms in rooms.js).
 service cloud.firestore {
   match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function isMe(uid) { return signedIn() && request.auth.uid == uid; }
+    function open(room) { return request.time < room.data.created + duration.value(30, 'd'); }
+
     match /clock/{uid} {
-      allow read, write: if request.auth != null && request.auth.uid == uid;
+      allow read, write: if isMe(uid);
     }
     match /rooms/{code} {
-      allow get: if request.auth != null;
-      allow list: if false;
-      allow create: if request.auth != null && request.resource.data.hostUid == request.auth.uid;
-      allow update: if request.auth != null && resource.data.hostUid == request.auth.uid;
+      function room() { return get(/databases/$(database)/documents/rooms/$(code)); }
+      function canUse() { return signedIn() && open(room()); }
+      function isHost() { return isMe(room().data.hostUid); }
+
+      allow get: if signedIn() && (resource == null || open(resource) || isMe(resource.data.hostUid));
+      allow list: if isMe(resource.data.hostUid); // only the rooms you made
+      allow create: if isMe(request.resource.data.hostUid) && request.resource.data.created == request.time;
+      allow update: if isMe(resource.data.hostUid) && open(resource)
+        && request.resource.data.hostUid == resource.data.hostUid && request.resource.data.created == resource.data.created;
+      allow delete: if isMe(resource.data.hostUid);
+
       match /members/{mid} {
-        allow read: if request.auth != null;
-        allow write: if request.auth != null && mid.matches('^' + request.auth.uid + '.*');
+        allow read: if canUse() || isHost();
+        allow create, update: if canUse() && mid.matches(request.auth.uid + '_.*');
+        allow delete: if signedIn() && (mid.matches(request.auth.uid + '_.*') || isHost());
       }
       match /recordings/{rid} {
-        allow read: if request.auth != null;
-        allow create: if request.auth != null && request.resource.data.uid == request.auth.uid;
-        allow update, delete: if request.auth != null && resource.data.uid == request.auth.uid;
+        allow read: if canUse() || isHost();
+        allow create: if canUse() && isMe(request.resource.data.uid);
+        allow update: if canUse() && isMe(resource.data.uid) && isMe(request.resource.data.uid);
+        allow delete: if isMe(resource.data.uid) || isHost();
       }
       match /reels/{xid} {
-        allow read: if request.auth != null;
-        allow create: if request.auth != null && request.resource.data.uid == request.auth.uid;
-        allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
+        allow read: if canUse() || isHost();
+        allow create: if canUse() && isMe(request.resource.data.uid) && request.resource.data.link.matches('https://drive[.]google[.]com/.*');
+        allow delete: if isMe(resource.data.uid) || isHost();
       }
     }
   }
