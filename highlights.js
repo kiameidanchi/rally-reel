@@ -26,8 +26,10 @@ function smooth(a, w) {
 
 function robustZ(a) {
   const med = percentile(a, 0.5);
-  const mad = percentile(Array.from(a, (v) => Math.abs(v - med)), 0.5) * 1.4826 + 1e-6;
-  return Array.from(a, (v) => (v - med) / mad);
+  const off = Array.from(a, (v) => Math.abs(v - med));
+  // mostly zeros (hardly any ball hits heard) → the median spread is 0, so use the average one
+  const spread = percentile(off, 0.5) * 1.4826 || (off.reduce((s, v) => s + v, 0) / a.length) * 1.2533 || 1;
+  return Array.from(a, (v) => (v - med) / spread);
 }
 
 // slow-moving "normal loudness" so a loud gym or a quiet park both work
@@ -100,7 +102,7 @@ export function candidates(meta) {
 
     // quiet practice / no crowd? fall back to the busiest moments
     if (cands.filter((c) => !c.marked).length < 3) {
-      const W = Math.round(12 * sec);
+      const W = Math.min(n, Math.round(12 * sec)); // a short video counts as one moment
       const used = new Uint8Array(n);
       for (let tries = 0; tries < 12; tries++) {
         let best = -1, bestV = -1e9;
@@ -116,7 +118,7 @@ export function candidates(meta) {
     }
   } else {
     for (const m of marks) cands.push({ start: m - 12, end: m + 2, ev: m, marked: true, score: 100 });
-    if (!cands.length && dur > 5) {
+    if (!cands.length && dur >= 3) {
       const k = Math.max(1, Math.min(8, Math.floor(dur / 60)));
       for (let i = 0; i < k; i++) {
         const mid = (dur * (i + 0.5)) / k;
@@ -127,23 +129,6 @@ export function candidates(meta) {
   return cands
     .map((c) => ({ ...c, start: Math.max(0, c.start), end: Math.min(dur || c.end, c.end) }))
     .filter((c) => c.end - c.start >= 3);
-}
-
-// Kept for single-recording use (and the demo checks).
-export function detectHighlights(meta, targetSec = 120) {
-  const cands = candidates(meta).sort((a, b) => b.score - a.score);
-  const picked = [];
-  let total = 0;
-  const budget = Math.max(20, targetSec - 14);
-  for (const c of cands) {
-    if (total >= budget) break;
-    if (picked.some((p) => c.start < p.end + 0.5 && c.end > p.start - 0.5)) continue;
-    picked.push(c); total += c.end - c.start;
-  }
-  picked.sort((a, b) => a.start - b.start);
-  let best = -1, bs = -1e9;
-  picked.forEach((c, i) => { if (c.score > bs) { bs = c.score; best = i; } });
-  return { clips: picked, best };
 }
 
 // ---------- lining phones up in time ----------
@@ -246,14 +231,24 @@ export function buildMultiPlan(recs, targetSec = 120, title = '') {
     const phones = new Set(k.items.map((x) => x.rec.key)).size;
     k.score = k.top + 0.4 * (phones - 1);
     k.start = Math.max(k.start, k.ev - 18); k.end = Math.min(k.end, k.ev + 4);
+  }
+  // two great plays close together → one longer clip, so neither is lost
+  clusters.filter((k) => k.marked).sort((a, b) => a.start - b.start).reduce((a, b) => {
+    if (!a || b.start >= a.end + 0.5) return b;
+    a.end = Math.max(a.end, b.end); a.items.push(...b.items);
+    if (b.score > a.score) { a.score = b.score; a.ev = b.ev; }
+    clusters.splice(clusters.indexOf(b), 1);
+    return a;
+  }, null);
+  for (const k of clusters) {
     k.angles = recs.filter((r) => coverage(r, k.ev - 4.5, k.ev - 0.3) > 0.95);
   }
-  // 3. keep the best that fit the length you picked
+  // 3. keep every "great play", then the best others that fit the length you picked
   const budget = Math.max(20, targetSec - 16);
   const picked = [];
   let total = 0;
-  for (const k of [...clusters].sort((a, b) => b.score - a.score)) {
-    if (total >= budget) break;
+  for (const k of [...clusters].sort((a, b) => b.marked - a.marked || b.score - a.score)) {
+    if (total >= budget && !k.marked) break;
     if (k.end - k.start < 3) continue;
     if (picked.some((p) => k.start < p.end + 0.5 && k.end > p.start - 0.5)) continue;
     picked.push(k);
