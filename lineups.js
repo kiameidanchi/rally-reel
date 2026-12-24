@@ -1,6 +1,6 @@
 // Teams: names, numbers and positions, shown at the start of the highlights.
 
-import { S, el, sheet } from './ui.js?v=16';
+import { S, el, sheet } from './ui.js?v=17';
 
 const POSITIONS = [
   ['S', 'Setter'], ['OH', 'Outside Hitter'], ['OPP', 'Opposite'], ['MB', 'Middle Blocker'], ['L', 'Libero'], ['DS', 'Defensive Specialist'], ['', 'Other'],

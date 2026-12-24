@@ -29,12 +29,22 @@ test('every file the app asks for exists and carries the same version', async ()
   await page.context().close();
 });
 
+test('opening the app loads only its own files, fonts included, and Google’s sign-in', async () => {
+  const page = await world.phone('', kia);
+  await page.evaluate(() => document.fonts.ready);
+  const asked = await page.evaluate(() => performance.getEntriesByType('resource').map((r) => new URL(r.name).origin));
+  assert.deepEqual([...new Set(asked)].sort(), ['https://accounts.google.com', new URL(SITE).origin]); // the sign-in has to be ready before somebody taps the button
+  const loaded = await page.evaluate(() => [...document.fonts].filter((f) => f.status === 'loaded').map((f) => f.family.replace(/"/g, '')));
+  assert.ok(loaded.includes('Inter') && loaded.includes('Barlow Condensed'), String(loaded));
+  await page.context().close();
+});
+
 test('the offline copy holds every file of the app', async () => {
   const root = new URL('..', import.meta.url);
   const list = new Set();
   // run the service worker's list for real
   new Function('self', 'caches', readFileSync(new URL('sw.js', root), 'utf8') + ';self.list(SHELL)')({ addEventListener() {}, list: (s) => s.forEach((x) => list.add(x.split('?')[0])) }, {});
-  for (const f of [...readdirSync(root).filter((f) => /\.(js|css)$/.test(f) && f !== 'sw.js'), ...readdirSync(new URL('screens', root)).map((f) => 'screens/' + f), ...readdirSync(new URL('vendor', root)).map((f) => 'vendor/' + f)]) assert.ok(list.has(f), f);
+  for (const f of [...readdirSync(root).filter((f) => /\.(js|css)$/.test(f) && f !== 'sw.js'), ...readdirSync(new URL('screens', root)).map((f) => 'screens/' + f), ...readdirSync(new URL('vendor', root)).map((f) => 'vendor/' + f), 'fonts/inter.woff2', 'fonts/barlow-800.woff2']) assert.ok(list.has(f), f);
   for (const f of list) assert.doesNotThrow(() => f === './' || readFileSync(new URL(f, root)), f);
 });
 
