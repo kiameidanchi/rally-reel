@@ -1,11 +1,11 @@
 // Adding videos from the phone's gallery.
 
-import { analyzeFile, guessMime } from '../importer.js?v=14';
-import * as R from '../rooms.js?v=14';
-import { S, $, myName, show, fmtTime, el, keepAwake, stamp, confirmSheet } from '../ui.js?v=14';
-import { lastLineup, lineupSheet, roomLineup } from '../lineups.js?v=14';
-import { needDrive, goHome } from './home.js?v=14';
-import { renderRoom } from './room.js?v=14';
+import { analyzeFile, guessMime } from '../importer.js?v=15';
+import * as R from '../rooms.js?v=15';
+import { S, $, myName, show, fmtTime, el, keepAwake, stamp, confirmSheet } from '../ui.js?v=15';
+import { lastLineup, lineupSheet, roomLineup } from '../lineups.js?v=15';
+import { needDrive, goHome } from './home.js?v=15';
+import { renderRoom } from './room.js?v=15';
 
 let importCtx = null, importStop = false;
 $('#t-upload').addEventListener('click', () => needDrive(() => pickVideos(null)));

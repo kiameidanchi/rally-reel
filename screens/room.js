@@ -1,12 +1,12 @@
 // A room: who is here, what they filmed and the highlights made from it.
 
-import * as R from '../rooms.js?v=14';
-import { S, $, DEMO, myName, show, toast, fmtTime, el, avatar, sheet } from '../ui.js?v=14';
-import { lastLineup, lineupSheet, roomLineup } from '../lineups.js?v=14';
-import { needDrive, goHome } from './home.js?v=14';
-import { openCamera, checkSync, updateRoomPill, checkStopAll } from './camera.js?v=14';
-import { pickVideos } from './gallery.js?v=14';
-import { makeHighlights } from './editor.js?v=14';
+import * as R from '../rooms.js?v=15';
+import { S, $, DEMO, myName, show, toast, fmtTime, el, avatar, sheet } from '../ui.js?v=15';
+import { lastLineup, lineupSheet, roomLineup } from '../lineups.js?v=15';
+import { needDrive, goHome } from './home.js?v=15';
+import { openCamera, checkSync, updateRoomPill, checkStopAll } from './camera.js?v=15';
+import { pickVideos } from './gallery.js?v=15';
+import { makeHighlights } from './editor.js?v=15';
 
 let roomUnsub = null, heartbeat = null;
 
@@ -85,7 +85,7 @@ $('#room-qr-btn').addEventListener('click', async () => {
   if (!box.hidden) { box.hidden = true; return; }
   try {
     if (!qrLib) {
-      await new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'vendor/qrcode.js?v=14'; s.onload = res; s.onerror = rej; document.head.append(s); });
+      await new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'vendor/qrcode.js?v=15'; s.onload = res; s.onerror = rej; document.head.append(s); });
       qrLib = window.qrcode;
     }
     const q = qrLib(0, 'M'); q.addData(roomLink()); q.make();

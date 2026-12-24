@@ -1,13 +1,13 @@
 // Starts the app. Each screen lives in its own file in screens/.
 
-import { GoogleDrive, MockDrive } from './drive.js?v=14';
-import * as R from './rooms.js?v=14';
-import { S, $, params, DEMO, FAKECAM, show, toast } from './ui.js?v=14';
-import { goHome } from './screens/home.js?v=14';
-import { enterRoom } from './screens/room.js?v=14';
-import './screens/camera.js?v=14';
-import './screens/editor.js?v=14';
-import './screens/gallery.js?v=14';
+import { GoogleDrive, MockDrive } from './drive.js?v=15';
+import * as R from './rooms.js?v=15';
+import { S, $, params, DEMO, FAKECAM, show, toast } from './ui.js?v=15';
+import { goHome } from './screens/home.js?v=15';
+import { enterRoom } from './screens/room.js?v=15';
+import './screens/camera.js?v=15';
+import './screens/editor.js?v=15';
+import './screens/gallery.js?v=15';
 
 async function boot() {
   if ('serviceWorker' in navigator && !FAKECAM && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});

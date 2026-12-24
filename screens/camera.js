@@ -1,12 +1,12 @@
 // Filming: the camera, starting together, stopping, and the "Saved" screen.
 
-import { Recorder, pickMime } from '../recorder.js?v=14';
-import * as R from '../rooms.js?v=14';
-import { S, $, FAKECAM, settings, myName, show, toast, fmtTime, el, keepAwake, stamp, sheet } from '../ui.js?v=14';
-import { lastLineup, lineupSheet, roomLineup } from '../lineups.js?v=14';
-import { needDrive, goHome } from './home.js?v=14';
-import { memberStatus, renderRoom } from './room.js?v=14';
-import { makeHighlights } from './editor.js?v=14';
+import { Recorder, pickMime } from '../recorder.js?v=15';
+import * as R from '../rooms.js?v=15';
+import { S, $, FAKECAM, settings, myName, show, toast, fmtTime, el, keepAwake, stamp, sheet } from '../ui.js?v=15';
+import { lastLineup, lineupSheet, roomLineup } from '../lineups.js?v=15';
+import { needDrive, goHome } from './home.js?v=15';
+import { memberStatus, renderRoom } from './room.js?v=15';
+import { makeHighlights } from './editor.js?v=15';
 
 $('#rec-solo').addEventListener('click', () => needDrive(() => openCamera(null)));
 
