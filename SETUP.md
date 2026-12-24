@@ -36,7 +36,10 @@ git commit -am "…" && git push
 ## Files
 | File | What it does |
 |---|---|
-| `index.html`, `styles.css`, `app.js` | screens, buttons, flows |
+| `index.html`, `styles.css` | the page |
+| `app.js` | starts the app |
+| `screens/` | one file per screen: home, room, camera, gallery, editor |
+| `ui.js`, `lineups.js` | what the screens share |
 | `recorder.js` | camera, 10-second pieces, uploading |
 | `analyzer.js` | listens/watches while filming (hits, whistle, cheering, movement) |
 | `importer.js` | gallery upload + fast scan |
@@ -45,6 +48,7 @@ git commit -am "…" && git push
 | `rooms.js` | rooms, ready/start-together, stop-everyone |
 | `drive.js` | Google Drive |
 | `demo.js` | fake camera |
+| `test/` | tests: `npm test` runs all of them, `npm run test:quick` only the highlight finder |
 
 ## Tips
 - Use a tripod or lean the phone on something, sideways, with the whole court in view. Keep the app open with the screen on.
