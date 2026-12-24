@@ -1,0 +1,13 @@
+{
+  "name": "rally-reel",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/highlights.test.mjs test/app.test.mjs",
+    "test:quick": "node --test test/highlights.test.mjs",
+    "test:accept": "node --test --test-update-snapshots test/highlights.test.mjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.63.0"
+  }
+}
